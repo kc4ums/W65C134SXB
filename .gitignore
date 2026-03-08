@@ -1,0 +1,12 @@
+# WDC Assembler build outputs
+*.bin
+*.hex
+*.lst
+*.map
+*.obj
+*.s28
+*.sym
+
+# WDC linker dump files
+*_obj.txt
+*_sym.txt

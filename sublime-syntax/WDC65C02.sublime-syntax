@@ -1,0 +1,233 @@
+%YAML 1.2
+---
+# WDC65C02.sublime-syntax
+# Syntax highlighting for WDC02AS assembler (Western Design Center)
+# Covers the W65C02S / W65C134S / W65C816S family.
+#
+# Install:
+#   Copy this file to:
+#     %APPDATA%\Sublime Text\Packages\User\WDC65C02.sublime-syntax
+#   Then open any .asm file and select  View > Syntax > WDC 65C02 Assembly
+#   (or click the language name in the bottom-right corner)
+
+name: WDC 65C02 Assembly
+file_extensions:
+  - asm
+  - ASM
+  - s
+scope: source.asm.wdc65c02
+
+contexts:
+
+  ##########################################################################
+  # Root — everything starts here
+  ##########################################################################
+  main:
+    - include: comment
+    - include: label
+    - include: directive
+    - include: opcode
+    - include: string
+    - include: number
+    - include: operator
+    - include: punctuation
+
+  ##########################################################################
+  # Comments  ;  to end of line
+  ##########################################################################
+  comment:
+    - match: ;.*$
+      scope: comment.line.semicolon.wdc65c02
+
+  ##########################################################################
+  # Labels
+  #   Standalone label:      LABEL:
+  #   Label at column 0:     START  (no colon, first non-space token on line)
+  #   Local label:           .local_name
+  ##########################################################################
+  label:
+    # Label with colon anywhere on the line
+    - match: '\b([A-Za-z_][A-Za-z0-9_]*)(\:)'
+      captures:
+        1: entity.name.label.wdc65c02
+        2: punctuation.definition.label.wdc65c02
+
+    # Dot-prefixed local label
+    - match: '^\s*(\.[A-Za-z_][A-Za-z0-9_]*)\b'
+      captures:
+        1: entity.name.label.local.wdc65c02
+
+  ##########################################################################
+  # Assembler Directives  (case-insensitive)
+  ##########################################################################
+  directive:
+
+    # --- Processor selection ---
+    - match: (?i)\b(CHIP)\b
+      scope: keyword.control.chip.wdc65c02
+      push: chip_argument
+
+    # --- Mode switches ---
+    - match: (?i)\b(LONGA|LONGI)\s+(ON|OFF)\b
+      captures:
+        1: keyword.control.mode.wdc65c02
+        2: constant.language.onoff.wdc65c02
+
+    # --- Symbol definition ---
+    - match: (?i)\b(EQU|SET)\b
+      scope: keyword.operator.assignment.wdc65c02
+
+    # --- Data definition ---
+    - match: (?i)\b(DB|BYTE|FCB|DW|WORD|FDB|DD|DL|DQ|DS|RMB|BLOCK|DCBS|FILL)\b
+      scope: keyword.other.data.wdc65c02
+
+    # --- Origin / address ---
+    - match: (?i)\b(ORG|DORG|RORG)\b
+      scope: keyword.control.origin.wdc65c02
+
+    # --- Section / segment ---
+    - match: (?i)\b(SEG|SECTION|CODE|DATA|KDATA|UDATA|PAGE0|ZPAGE|BSS)\b
+      scope: keyword.control.section.wdc65c02
+
+    # --- Conditional assembly ---
+    - match: (?i)\b(IF|IFD|IFDEF|IFND|IFNDEF|IFZ|IFNZ|IFGT|IFLT|IFGE|IFLE|ELSE|ELSEIF|ENDIF)\b
+      scope: keyword.control.conditional.wdc65c02
+
+    # --- Macro ---
+    - match: (?i)\b(MACRO|ENDM|LOCAL|REPT|ENDR|IRP|IRPC|EXITM)\b
+      scope: keyword.control.macro.wdc65c02
+
+    # --- Listing control ---
+    - match: (?i)\b(PW|PL|TITLE|STTL|PAGE|LIST|NOLIST|INCLIST|CLIST|MACLIST|LLEN|PLEN|SUBTTL)\b
+      scope: keyword.control.listing.wdc65c02
+
+    # --- Miscellaneous ---
+    - match: (?i)\b(END|EXIT|INCLUDE|INCL|USING|EXTERN|GLOBAL|PUBLIC|IMPORT|EXPORT|ALIGN|EVEN|ODD)\b
+      scope: keyword.control.misc.wdc65c02
+
+  # After CHIP keyword, highlight the processor name
+  chip_argument:
+    - match: (?i)\b(65C02|6502|65816|65C816|65C134|65C265)\b
+      scope: constant.language.chip.wdc65c02
+      pop: true
+    - match: \S+
+      pop: true
+    - match: $
+      pop: true
+
+  ##########################################################################
+  # Opcodes / Mnemonics  (case-insensitive)
+  #
+  # Base 6502 + all 65C02 additions (BRA, PHX, PHY, PLX, PLY, STZ,
+  # TRB, TSB, BBR0-7, BBS0-7, RMB0-7, SMB0-7, WAI, STP)
+  ##########################################################################
+  opcode:
+    - match: |-
+        (?ix)                       # case-insensitive, verbose
+        \b(
+          # Arithmetic / Logic
+          ADC | SBC | AND | ORA | EOR |
+          INC | DEC | INX | INY | DEX | DEY |
+          ASL | LSR | ROL | ROR |
+          BIT | TRB | TSB |
+
+          # Load / Store
+          LDA | LDX | LDY |
+          STA | STX | STY | STZ |
+
+          # Transfer
+          TAX | TAY | TXA | TYA |
+          TSX | TXS |
+
+          # Stack
+          PHA | PLA | PHP | PLP |
+          PHX | PLX | PHY | PLY |
+
+          # Branch (6502)
+          BCC | BCS | BEQ | BNE |
+          BMI | BPL | BVC | BVS |
+
+          # Branch (65C02 addition)
+          BRA |
+
+          # Bit-branch (65C02 Rockwell/WDC)
+          BBR0 | BBR1 | BBR2 | BBR3 | BBR4 | BBR5 | BBR6 | BBR7 |
+          BBS0 | BBS1 | BBS2 | BBS3 | BBS4 | BBS5 | BBS6 | BBS7 |
+
+          # Bit set/clear (65C02 Rockwell/WDC)
+          RMB0 | RMB1 | RMB2 | RMB3 | RMB4 | RMB5 | RMB6 | RMB7 |
+          SMB0 | SMB1 | SMB2 | SMB3 | SMB4 | SMB5 | SMB6 | SMB7 |
+
+          # Jump / Call / Return
+          JMP | JSR | RTS | RTI | BRK |
+
+          # Processor control
+          CLC | SEC | CLD | SED | CLI | SEI | CLV |
+          NOP | WAI | STP |
+
+          # Compare
+          CMP | CPX | CPY
+        )\b
+      scope: keyword.mnemonic.wdc65c02
+
+  ##########################################################################
+  # Strings
+  ##########################################################################
+  string:
+    - match: '"'
+      scope: punctuation.definition.string.begin.wdc65c02
+      push: string_body
+
+  string_body:
+    - meta_scope: string.quoted.double.wdc65c02
+    - match: \\.
+      scope: constant.character.escape.wdc65c02
+    - match: '"'
+      scope: punctuation.definition.string.end.wdc65c02
+      pop: true
+
+  ##########################################################################
+  # Numbers
+  #   $xx   hex
+  #   %xxxx binary
+  #   decimal
+  #   <expr  low byte operator
+  #   >expr  high byte operator
+  ##########################################################################
+  number:
+    # Hex  $1A2B
+    - match: '\$[0-9A-Fa-f]+'
+      scope: constant.numeric.hex.wdc65c02
+
+    # Binary  %10110011
+    - match: '%[01]+'
+      scope: constant.numeric.binary.wdc65c02
+
+    # Decimal
+    - match: '\b[0-9]+\b'
+      scope: constant.numeric.decimal.wdc65c02
+
+    # Low/high byte operators:  #<ADDR  #>ADDR
+    - match: '[<>](?=[A-Za-z_$%0-9])'
+      scope: keyword.operator.byte-select.wdc65c02
+
+  ##########################################################################
+  # Operators and punctuation
+  ##########################################################################
+  operator:
+    - match: '[+\-*/&|^~]'
+      scope: keyword.operator.arithmetic.wdc65c02
+
+    - match: '[#,]'
+      scope: punctuation.separator.wdc65c02
+
+    # Indirect parentheses
+    - match: '[()]'
+      scope: punctuation.section.parens.wdc65c02
+
+  ##########################################################################
+  # Register names as standalone tokens (in operands)
+  ##########################################################################
+  punctuation:
+    - match: '(?i)\b(X|Y|A|S|SP)\b'
+      scope: variable.language.register.wdc65c02
